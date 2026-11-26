@@ -1,0 +1,90 @@
+# Raspberry Pi NIDS configuration.
+# Relative paths are resolved from the directory containing this file.
+# Every key is optional; omitted keys use the defaults in nids/config.py.
+
+capture:
+  # Interface to monitor. "auto" picks the first UP physical Ethernet interface with an
+  # IPv4 address, then Wi-Fi. List candidates with: python main.py --list-interfaces
+  # Typical Raspberry Pi names: eth0 (Ethernet), wlan0 (Wi-Fi).
+  interface: auto
+  # Optional BPF filter applied in the kernel before packets reach Python (cheapest way
+  # to reduce CPU load). Examples: "not port 22", "tcp or icmp", "host 192.168.1.50".
+  bpf_filter: ""
+  # Command prefix used to start ONLY the capture helper with raw-socket privileges.
+  # Use "" only when the helper can already open raw sockets (see README, "Privileges").
+  privilege_command: "sudo"
+  # Bounded queue between capture and processing. When full, packets are dropped and
+  # counted as "application queue drops" (distinct from kernel/interface drops).
+  queue_size: 10000
+
+detection:
+  # IPs or CIDRs exempt from rules 1-5 (e.g. your backup server or update mirror).
+  allowlist: []
+  # How often expired tracking state is purged (seconds of traffic time).
+  cleanup_interval_seconds: 10
+  # Upper bound on sources tracked per rule (protects memory against spoofed floods).
+  max_tracked_sources: 5000
+
+  # threshold = number of events inside window_seconds that raises an alert.
+  # cooldown_seconds = minimum time between repeated alerts for the same source/key.
+  # severity = informational | low | medium | high
+  port_scan:            # distinct destination ports probed by one source (TCP without ACK, or UDP)
+    enabled: true
+    threshold: 20
+    window_seconds: 60
+    cooldown_seconds: 300
+    severity: medium
+  repeated_connections: # TCP SYNs from one source to the same destination IP:port
+    enabled: true
+    threshold: 20
+    window_seconds: 60
+    cooldown_seconds: 300
+    severity: low
+  syn_anomaly:          # TCP SYNs from one source to any destination
+    enabled: true
+    threshold: 100
+    window_seconds: 10
+    cooldown_seconds: 120
+    severity: high
+  icmp_anomaly:         # ICMP/ICMPv6 packets from one source (IPv6 neighbor discovery excluded)
+    enabled: true
+    threshold: 50
+    window_seconds: 10
+    cooldown_seconds: 120
+    severity: medium
+  traffic_volume:       # packets (threshold) OR bytes (byte_threshold) from one source
+    enabled: true
+    threshold: 5000
+    byte_threshold: 10000000
+    window_seconds: 10
+    cooldown_seconds: 300
+    severity: low
+  new_device:           # first sighting of a source IP; informational only
+    enabled: true
+    local_only: true    # only private/link-local addresses count as LAN devices
+    max_devices: 4096
+    severity: informational
+
+storage:
+  database_path: data/nids.db        # live monitoring results
+  demo_database_path: data/demo.db   # demo and PCAP replay results (kept separate)
+  retention_days: 30
+  device_flush_interval_seconds: 5   # device stats are batched to limit SD-card writes
+
+logging:
+  file: logs/nids.log
+  level: INFO
+  max_bytes: 1048576                 # rotate at 1 MiB
+  backup_count: 3
+
+dashboard:
+  # Localhost only by default. For remote access use SSH port forwarding:
+  #   ssh -L 8080:127.0.0.1:8080 pi@<pi-address>
+  host: 127.0.0.1
+  port: 8080
+  refresh_interval_seconds: 2
+  history_points: 300                # 1 point/second -> 5 minutes of chart history
+  top_sources: 10
+
+performance:
+  sample_interval_seconds: 10        # performance metrics stored for CSV export

@@ -1,0 +1,9 @@
+test,offered_pps,duration_s,offered_packets,processed_packets,achieved_pps,app_queue_drops,drop_percent,avg_processing_ms,p95_processing_ms,avg_pipeline_ms,p95_pipeline_ms,avg_detection_ms,cpu_percent,rss_mb,platform,run_at
+engine (max throughput),unpaced,0.84,100000,100000,118898,0,0.0,0.008,0.01,,,-1920.199,100.0,47.3,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36
+pipeline (paced),100,5.0,499,499,100,0,0.0,0.193,0.294,0.548,0.754,0.877,6.1,29.4,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36
+pipeline (paced),500,5.0,2495,2495,499,0,0.0,0.08,0.212,0.707,1.083,1.031,9.7,30.3,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36
+pipeline (paced),1000,5.0,4990,4990,998,0,0.0,0.057,0.192,0.845,1.376,1.181,12.0,30.4,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36
+pipeline (paced),2000,5.0,9980,9980,1996,0,0.0,0.042,0.123,1.295,2.03,1.247,15.8,30.4,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36
+pipeline (paced),5000,5.0,24950,24950,4990,0,0.0,0.026,0.049,1.72,2.505,1.97,24.9,31.3,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36
+pipeline (paced),10000,5.0,49900,49900,9979,0,0.0,0.022,0.037,2.561,4.236,2.47,36.3,32.1,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36
+pipeline (paced),20000,5.0,99802,99802,19959,0,0.0,0.015,0.022,3.451,5.336,3.19,49.7,32.3,"x86_64 Linux (development computer, not a Raspberry Pi)",2026-11-26 12:11:36

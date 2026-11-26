@@ -1,0 +1,29 @@
+# Optional systemd unit for starting live monitoring at boot.
+#
+# Install (adjust User and paths if the project is not in /home/pi/raspberry-pi-nids):
+#   sudo cp deploy/raspberry-pi-nids.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now raspberry-pi-nids
+#   journalctl -u raspberry-pi-nids -f        # follow logs
+#   sudo systemctl stop raspberry-pi-nids     # graceful stop (SIGTERM)
+#
+# The service runs as an unprivileged user. The capture helper is started with
+# `sudo` (capture.privilege_command), so this user needs passwordless sudo, which is
+# the default for the first user on Raspberry Pi OS (see README, "Privileges").
+[Unit]
+Description=Raspberry Pi Network Intrusion Detection System
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/raspberry-pi-nids
+ExecStart=/home/pi/raspberry-pi-nids/.venv/bin/python main.py --config /home/pi/raspberry-pi-nids/config.yaml
+KillSignal=SIGTERM
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated databases and logs may contain real network addresses
+data/*
+!data/.gitkeep
+logs/*
+!logs/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.log.[0-9]*
+
+# Exports and captures from live monitoring can contain real network addresses
+results/live_*
+results/fixtures/
+*.pcap
+*.pcapng
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# Editor / OS files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

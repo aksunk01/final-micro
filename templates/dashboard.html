@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pi NIDS Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body data-refresh-ms="{{ refresh_ms }}">
+{% if demo %}
+  <div class="demo-banner" role="status">
+    {% if mode == 'demo' %}DEMO MODE: all traffic and alerts below are SYNTHETIC (RFC 5737 test addresses) and stored in the separate demo database.
+    {% else %}PCAP REPLAY MODE: traffic is replayed from a file, not captured live. Results go to the separate demo database.{% endif %}
+  </div>
+{% endif %}
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">&#9673;</span>
+    <div>
+      <h1>Raspberry Pi Network Intrusion Detection</h1>
+      <p class="sub">CSE 525 Microcomputer Systems Design</p>
+    </div>
+  </div>
+  <div class="status-block">
+    <span id="status-pill" class="pill">connecting&hellip;</span>
+    <span class="meta">Interface <strong id="iface">-</strong></span>
+    <span class="meta">Uptime <strong id="uptime">-</strong></span>
+  </div>
+</header>
+
+<main>
+  <p id="error-box" class="error-box" hidden></p>
+
+  <section class="tiles" aria-label="Overview">
+    <div class="tile"><span class="label">Packets captured</span><span class="value" id="t-packets">-</span></div>
+    <div class="tile"><span class="label">Bytes processed</span><span class="value" id="t-bytes">-</span></div>
+    <div class="tile"><span class="label">Packets / second</span><span class="value" id="t-pps">-</span></div>
+    <div class="tile"><span class="label">Suspicious events</span><span class="value" id="t-events">-</span></div>
+    <div class="tile"><span class="label">High-severity alerts</span><span class="value sev-text-high" id="t-high">-</span></div>
+    <div class="tile"><span class="label">Observed devices</span><span class="value" id="t-devices">-</span></div>
+    <div class="tile"><span class="label">App queue drops</span><span class="value" id="t-qdrops">-</span><span class="hint">kernel drops: <span id="t-kdrops">-</span></span></div>
+    <div class="tile"><span class="label">Processing latency</span><span class="value" id="t-latency">-</span><span class="hint">p95 <span id="t-latency95">-</span></span></div>
+  </section>
+
+  <section class="grid-2" aria-label="Traffic charts">
+    <div class="card"><h2>Packets per second</h2><div class="chart-box"><canvas id="c-pps" aria-label="Packets per second over time" role="img"></canvas></div></div>
+    <div class="card"><h2>Traffic volume (bytes per second)</h2><div class="chart-box"><canvas id="c-bps" aria-label="Bytes per second over time" role="img"></canvas></div></div>
+    <div class="card"><h2>Protocol distribution (packets)</h2><div class="chart-box"><canvas id="c-proto" aria-label="Packets per protocol" role="img"></canvas></div></div>
+    <div class="card"><h2>Most active source IPs (packets)</h2><div class="chart-box"><canvas id="c-top" aria-label="Most active source addresses" role="img"></canvas></div></div>
+  </section>
+
+  <section class="card" aria-label="Security alerts">
+    <div class="card-head">
+      <h2>Security alerts</h2>
+      <p class="note">Alerts flag <em>suspicious</em> behaviour based on traffic thresholds; none is a confirmed attack.</p>
+    </div>
+    <form id="filters" class="filters">
+      <label>Severity
+        <select name="severity"><option value="">All</option><option>informational</option><option>low</option><option>medium</option><option>high</option></select>
+      </label>
+      <label>Type
+        <select name="type"><option value="">All</option><option>port_scan</option><option>repeated_connections</option><option>syn_anomaly</option><option>icmp_anomaly</option><option>traffic_volume</option><option>new_device</option></select>
+      </label>
+      <label>Source IP <input name="src_ip" placeholder="e.g. 192.168.1.20" size="16"></label>
+      <label>Since <input name="since" type="datetime-local"></label>
+      <label>Search <input name="search" placeholder="text in description" size="18"></label>
+      <button type="submit">Apply</button>
+      <button type="button" id="export-btn" class="secondary">Export CSV</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Type</th><th>Severity</th><th>Description</th></tr></thead>
+        <tbody id="events-body"><tr><td colspan="6" class="empty">Loading&hellip;</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button type="button" id="prev-page" class="secondary">&larr; Prev</button>
+      <span id="page-info">-</span>
+      <button type="button" id="next-page" class="secondary">Next &rarr;</button>
+    </div>
+  </section>
+
+  <section class="grid-2b">
+    <div class="card" aria-label="Observed devices">
+      <h2>Observed devices</h2>
+      <div class="table-wrap short">
+        <table>
+          <thead><tr><th>IP</th><th>MAC</th><th>First seen</th><th>Last seen</th><th>Packets</th><th>Alerts</th></tr></thead>
+          <tbody id="devices-body"><tr><td colspan="6" class="empty">Loading&hellip;</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" aria-label="System health">
+      <div class="card-head"><h2>Raspberry Pi system health</h2>
+        <a class="link" href="/api/performance/export">Export performance CSV</a></div>
+      <div class="health">
+        <div class="meter"><span>CPU</span><div class="bar"><i id="m-cpu"></i></div><strong id="v-cpu">-</strong></div>
+        <div class="meter"><span>Memory</span><div class="bar"><i id="m-mem"></i></div><strong id="v-mem">-</strong></div>
+        <div class="meter"><span>Disk</span><div class="bar"><i id="m-disk"></i></div><strong id="v-disk">-</strong></div>
+      </div>
+      <dl class="kv">
+        <dt>CPU temperature</dt><dd id="v-temp">-</dd>
+        <dt>Load average</dt><dd id="v-load">-</dd>
+        <dt>System uptime</dt><dd id="v-sysup">-</dd>
+        <dt>App CPU / RSS</dt><dd id="v-app">-</dd>
+        <dt>App threads</dt><dd id="v-threads">-</dd>
+        <dt>Capture helper RSS</dt><dd id="v-helper">-</dd>
+        <dt>Detection latency (avg)</dt><dd id="v-detlat">-</dd>
+        <dt>Database size</dt><dd id="v-dbsize">-</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+<footer>Data refreshes every {{ (refresh_ms / 1000) | round(1) }} s &middot; <a class="link" href="/api/health">health</a></footer>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
